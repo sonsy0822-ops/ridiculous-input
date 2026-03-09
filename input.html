@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+ <meta charset="UTF-8">
+ <meta name="viewport" content="width=device-width, initial-scale=1.0">
+ <title>Runaway Button - Final</title>
+ <style>
+   /* 더블스페이싱 */
+   *{
+     margin: 0;
+     padding: 0;
+     box-sizing: border-box;
+   }
+
+
+   /* 페이지 백그라운드  */
+   body {
+     background-color: #F5F0E8;
+     font-family: Arial, sans-serif;
+     height: 100vh;
+     display: flex;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+   }
+
+
+   /* 텍스트 스타일링 */
+   .title {
+     font-size: 3.5rem;
+     font-weight: bolder;
+     color: #1A1A1A;
+     margin-bottom: 30px;
+     text-transform: uppercase;
+   }
+
+
+   .title span {
+     color: #FF3B30;
+   }
+
+
+   /* 넘버 박스 */
+   .stats {
+     display: flex;
+     gap: 20px;
+     margin-bottom: 30px;
+   }
+
+
+   .stat-box {
+     background: #1A1A1A;
+     color: #FFD60A;
+     padding: 10px 20px;
+     border-radius: 5px;
+     text-align: center;
+   }
+
+
+   .stat-box .number {
+     font-size: 2rem;
+     font-weight: bold;
+     color: white;
+     display: block;
+   }
+
+
+   /* 게임 디스플레이 */
+   #arena {
+     width: 560px;
+     height: 320px;
+     background: white;
+     border: 3px solid #1A1A1A;
+     border-radius: 10px;
+     position: relative;
+     box-shadow: 6px 6px 0 #1A1A1A;
+     overflow: hidden;
+   }
+
+
+   /* 버튼 */
+   #runaway-btn {
+     position: absolute;
+     background: #0057FF;
+     color: white;
+     font-weight: bold;
+     font-size: 1.1rem;
+     padding: 16px 35px;
+     border: 3px solid #1A1A1A;
+     border-radius: 8px;
+     cursor: pointer;
+     box-shadow: 4px 4px 0 #1A1A1A;
+     text-transform: uppercase;
+   }
+
+
+   /* 버튼 색 변화 */
+   #runaway-btn.hard-mode {
+     background: #FF3B30;
+   }
+
+
+   /* 이모지 돌아다님 */
+   .emoji {
+     position: absolute;
+     font-size: 1rem;
+     pointer-events: none;
+   }
+
+
+   /* 우승 스크린 */
+   #win-screen {
+     display: none;
+     position: absolute;
+     top: 0;
+     left: 0;
+     width: 100%;
+     height: 100%;
+     background: #FFD60A;
+     flex-direction: column;
+     align-items: center;
+     justify-content: center;
+   }
+
+
+   #win-screen.show {
+     display: flex;
+   }
+
+
+   #win-screen h2 {
+     font-size: 2.5rem;
+     margin-bottom: 10px;
+   }
+
+
+   #win-screen button {
+     margin-top: 20px;
+     padding: 10px 25px;
+     background: #1A1A1A;
+     color: white;
+     border: none;
+     border-radius: 5px;
+     font-size: 1rem;
+     cursor: pointer;
+   }
+
+
+   /* 작은텍스트 */
+   .instructions {
+     margin-top: 20px;
+     color: #aaa;
+     font-size: 0.9rem;
+   }
+ </style>
+</head>
+<body>
+
+
+ <h1 class="title"><span>Runaway</span> Button</h1>
+
+
+ <div class="stats">
+   <div class="stat-box">
+     Misses
+     <span class="number" id="miss-count">0</span>
+   </div>
+   <div class="stat-box">
+     Attempts
+     <span class="number" id="attempt-count">0</span>
+   </div>
+   <div class="stat-box">
+     Wins
+     <span class="number" id="win-count">0</span>
+   </div>
+ </div>
+
+
+ <div id="arena">
+   <button id="runaway-btn">CLICK ME</button>
+  
+   <div id="win-screen">
+     <h2>YOU GOT IT! 🎉</h2>
+     <p id="win-message">Only took you 0 attempts.</p>
+     <button id="reset-btn">TRY AGAIN</button>
+   </div>
+ </div>
+
+
+ <div class="instructions">Catch the button to win!</div>
+
+
+<script>
+ // 앨레멘트
+ var button = document.getElementById('runaway-btn');
+ var gameArea = document.getElementById('arena');
+ var missDisplay = document.getElementById('miss-count');
+ var attemptDisplay = document.getElementById('attempt-count');
+ var winDisplay = document.getElementById('win-count');
+ var winScreen = document.getElementById('win-screen');
+ var winMessage = document.getElementById('win-message');
+ var resetButton = document.getElementById('reset-btn');
+
+
+ // 카운팅 베리어블
+ var missCount = 0;
+ var attemptCount = 0;
+ var winCount = 0;
+ var isMoving = false; // 더블무빙방지
+
+
+ // 이모지들
+ var emojiList = ["👀", "😵", "🔥", "😶"];
+
+
+ // 버튼 스타팅 포지션
+ button.style.left = '200px';
+ button.style.top = '120px';
+
+
+ // 버튼 가까이 갔을때
+ button.addEventListener('mouseenter', function(event) {
+   isMoving = true;
+
+
+   // 카운트
+   missCount = missCount + 1;
+   attemptCount = attemptCount + 1;
+   missDisplay.textContent = missCount;
+   attemptDisplay.textContent = attemptCount;
+
+
+   // 20번 이후 버튼 색 변화
+   if (attemptCount > 20) {
+     button.className = 'hard-mode';
+   }
+
+
+   // 버튼 포지션
+   var buttonRect = button.getBoundingClientRect();
+   var arenaRect = gameArea.getBoundingClientRect();
+   var buttonCenterX = buttonRect.left - arenaRect.left + buttonRect.width / 2;
+   var buttonCenterY = buttonRect.top - arenaRect.top + buttonRect.height / 2;
+
+
+   // 마우스 포지션
+   var mouseX = event.clientX - arenaRect.left;
+   var mouseY = event.clientY - arenaRect.top;
+
+
+   // 마우스에서 반대방향
+   var awayX = buttonCenterX - mouseX;
+   var awayY = buttonCenterY - mouseY;
+
+
+   // 마우스 거튼 거리계산 피타고라스
+   var distance = Math.sqrt(awayX * awayX + awayY * awayY);
+  
+
+
+   // 속도 노멀라이즈
+   awayX = awayX / distance;
+   awayY = awayY / distance;
+
+
+   // 거리계산
+   var runDistance = 400;
+
+
+   // 새로운 포지션 (현재위치+방향x300)
+   var newX = buttonCenterX + awayX * runDistance;
+   var newY = buttonCenterY + awayY * runDistance;
+
+
+   // 버튼 아레나 안에 있게하기
+   var buttonWidth = button.offsetWidth;
+   var buttonHeight = button.offsetHeight;
+   var arenaWidth = gameArea.offsetWidth;
+   var arenaHeight = gameArea.offsetHeight;
+
+
+   // 밖에 나갈거같으면 랜덤하게 안에 있게하기 ( 여백확보 위해 숫자빼기 )
+   if (newX < buttonWidth/2 + 10 || newX > arenaWidth - buttonWidth/2 - 10 ||
+       newY < buttonHeight/2 + 10 || newY > arenaHeight - buttonHeight/2 - 10) {
+     newX = buttonWidth/2 + 20 + Math.random() * (arenaWidth - buttonWidth - 40);
+     newY = buttonHeight/2 + 20 + Math.random() * (arenaHeight - buttonHeight - 40);
+   }
+
+
+   // 스무스하게 움직이기 애니메이션 로직 ( 스탭나누기 )
+   var startX = buttonCenterX;
+   var startY = buttonCenterY;
+   var step = 0;
+   var totalSteps = 15;
+
+
+   function moveButton() {
+     step = step + 1;
+     var progress = step / totalSteps;
+
+     var currentX = startX + (newX - startX) * progress;
+     var currentY = startY + (newY - startY) * progress;
+
+
+     button.style.left = currentX + 'px';
+     button.style.top = currentY + 'px';
+
+
+     if (step < totalSteps) {
+       requestAnimationFrame(moveButton);
+     } else {
+       button.style.left = newX + 'px';
+       button.style.top = newY + 'px';
+       isMoving = false;
+     }
+   }
+
+
+   moveButton();
+
+
+   // 이모지 박스용 div 랜덤이모지 버튼 근처에서 나타나기. 아레나안에 넣기
+   var emoji = document.createElement('div');
+   emoji.className = 'emoji';
+   emoji.textContent = emojiList[Math.floor(Math.random() * emojiList.length)];
+   emoji.style.left = (buttonCenterX - 15) + 'px';
+   emoji.style.top = (buttonCenterY - 20) + 'px';
+   gameArea.appendChild(emoji);
+
+
+   // 이모지 애니메이션
+   var emojiTop = 0;
+   var emojiOpacity = 1;
+   var emojiTimer = setInterval(function() {  //에니메이션 실행
+     emojiTop = emojiTop - 2;
+     emojiOpacity = emojiOpacity - 0.02;
+     emoji.style.transform = 'translateY(' + emojiTop + 'px)';
+     emoji.style.opacity = emojiOpacity; // 위로 올라가고 투명해지기
+
+
+     // 투명해지면 삭제
+     if (emojiOpacity <= 0) {
+       clearInterval(emojiTimer);
+       emoji.remove();
+     }
+   }, 20);
+
+
+   // 숏딜레이 움직임 완전히 끝난후에 다음, 버그방지
+   setTimeout(function() {
+     isMoving = false;
+   }, 300);
+ });
+
+
+ // 잡았을떄
+ button.addEventListener('click', function() {
+   winCount = winCount + 1;
+   winDisplay.textContent = winCount;
+   winMessage.textContent = 'Only took you ' + attemptCount + ' attempts.';
+   winScreen.className = 'show';
+ });
+
+
+ // 리셋
+ resetButton.addEventListener('click', function() {
+   winScreen.className = '';
+   missCount = 0;
+   attemptCount = 0;
+   missDisplay.textContent = 0;
+   attemptDisplay.textContent = 0;
+   button.className = '';
+   button.style.left = '280px';
+   button.style.top = '160px';
+ });
+</script>
+
+
+</body>
+</html>
